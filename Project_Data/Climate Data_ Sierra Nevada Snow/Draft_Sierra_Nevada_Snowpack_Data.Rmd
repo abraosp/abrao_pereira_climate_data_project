@@ -1,0 +1,246 @@
+---
+title: "Climate Change and Snowpack Data"
+output:
+  pdf_document: default
+  html_document: default
+date: "2025-11-19"
+---
+
+```{r setup, include=FALSE}
+
+
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+```
+
+```{r}
+# Load required libraries
+library(tidyverse)
+library(lubridate)
+library(here)
+library(broom)
+library(ggplot2)
+
+# Read data 
+Air_temp <- read.csv(
+  file = here("Climate Data/Air_Temperature.csv"),
+  stringsAsFactors = FALSE)
+
+Precip_rate <- read.csv(
+  file = here("Climate Data/Precipitation_Rate.csv"),
+  stringsAsFactors = FALSE)  
+
+# View data structure
+head(Air_temp)
+head(Precip_rate)
+```
+
+```{r}
+# 1. Data processing - Calculate Annual Averages
+annual_temp <- Air_temp %>%  # CHANGED: Air_temp instead of temp_data
+  mutate(Annual_Avg = rowMeans(select(., Jan:Dec), na.rm = TRUE)) %>%
+  select(Year, Annual_Avg)
+
+annual_precip <- Precip_rate %>%  # CHANGED: Precip_rate instead of precip_data
+  mutate(Annual_Total = rowSums(select(., Jan:Dec), na.rm = TRUE)) %>%
+  select(Year, Annual_Total)
+
+# 2. Climatology - Calculate 1981-2010 baseline
+baseline_temp <- annual_temp %>%
+  filter(Year >= 1981 & Year <= 2010) %>%
+  summarise(Baseline_Mean = mean(Annual_Avg, na.rm = TRUE),
+            Baseline_SD = sd(Annual_Avg, na.rm = TRUE))
+
+baseline_precip <- annual_precip %>%
+  filter(Year >= 1981 & Year <= 2010) %>%
+  summarise(Baseline_Mean = mean(Annual_Total, na.rm = TRUE),
+            Baseline_SD = sd(Annual_Total, na.rm = TRUE))
+
+# 3. Anomaly
+annual_temp <- annual_temp %>%
+  mutate(Anomaly = Annual_Avg - baseline_temp$Baseline_Mean)
+
+annual_precip <- annual_precip %>%
+  mutate(Anomaly = Annual_Total - baseline_precip$Baseline_Mean)
+
+# 4. Climate Trend Analysis (1980-2023)
+# Temperature trend
+temp_trend <- lm(Annual_Avg ~ Year, 
+                 data = annual_temp %>% filter(Year >= 1980 & Year <= 2023))
+temp_trend_summary <- summary(temp_trend)
+temp_slope <- coef(temp_trend)[2]  # °C per year
+temp_p_value <- temp_trend_summary$coefficients[2,4]
+
+# Precipitation trend  
+precip_trend <- lm(Annual_Total ~ Year, 
+                   data = annual_precip %>% filter(Year >= 1980 & Year <= 2023))
+precip_trend_summary <- summary(precip_trend)
+precip_slope <- coef(precip_trend)[2]  # mm per year
+precip_p_value <- precip_trend_summary$coefficients[2,4]
+
+# 5. T-test Analysis (1980-2000 vs 2001-2023)
+# Temperature t-test
+temp_early <- annual_temp %>% filter(Year >= 1980 & Year <= 2000) %>% pull(Annual_Avg)
+temp_late <- annual_temp %>% filter(Year >= 2001 & Year <= 2023) %>% pull(Annual_Avg)
+temp_ttest <- t.test(temp_early, temp_late)
+
+# Precipitation t-test
+precip_early <- annual_precip %>% filter(Year >= 1980 & Year <= 2000) %>% pull(Annual_Total)
+precip_late <- annual_precip %>% filter(Year >= 2001 & Year <= 2023) %>% pull(Annual_Total)
+precip_ttest <- t.test(precip_early, precip_late)
+
+# 6. Summary Tables
+# Temperature Results Table
+temp_results <- data.frame(
+  Variable = "Annual Temperature",
+  Period_Comparison = "1980-2000 vs 2001-2023",
+  Mean_Early = mean(temp_early),
+  Mean_Late = mean(temp_late),
+  CI_Lower = temp_ttest$conf.int[1],
+  CI_Upper = temp_ttest$conf.int[2],
+  P_Value = temp_ttest$p.value,
+  Significant = ifelse(temp_ttest$p.value < 0.05, "Yes", "No")
+)
+
+# Precipitation Results Table
+precip_results <- data.frame(
+  Variable = "Annual Precipitation", 
+  Period_Comparison = "1980-2000 vs 2001-2023",
+  Mean_Early = mean(precip_early),
+  Mean_Late = mean(precip_late),
+  CI_Lower = precip_ttest$conf.int[1],
+  CI_Upper = precip_ttest$conf.int[2], 
+  P_Value = precip_ttest$p.value,
+  Significant = ifelse(precip_ttest$p.value < 0.05, "Yes", "No")
+)
+
+# 7. KEY RESULTS OUTPUT
+cat("=== SIERRA NEVADA CLIMATE ANALYSIS RESULTS ===\n\n")
+
+cat("TEMPERATURE TREND (1980-2023):\n")
+cat(sprintf("Rate: %.3f °C per year\n", temp_slope))
+cat(sprintf("Rate: %.3f °C per decade\n", temp_slope * 10))
+cat(sprintf("P-value: %.4f\n", temp_p_value))
+cat(sprintf("Significant: %s\n\n", ifelse(temp_p_value < 0.05, "YES", "No")))
+
+cat("PRECIPITATION TREND (1980-2023):\n") 
+cat(sprintf("Rate: %.3f mm per year\n", precip_slope))
+cat(sprintf("P-value: %.4f\n", precip_p_value))
+cat(sprintf("Significant: %s\n\n", ifelse(precip_p_value < 0.05, "YES", "No")))
+
+cat("T-TEST RESULTS (1980-2000 vs 2001-2023):\n")
+print(temp_results)
+cat("\n")
+print(precip_results)
+```
+
+```{r}
+# 8. Plots and Graphs
+# Temperature trend plot
+temp_plot <- annual_temp %>%
+  filter(Year >= 1980) %>%
+  ggplot(aes(x = Year, y = Annual_Avg)) +
+  geom_line(color = "red", size = 1) +
+  geom_smooth(method = "lm", color = "darkred", linetype = "dashed", se = FALSE) +
+  labs(title = "Sierra Nevada Annual Temperature Trend (1980-2023)",
+       y = "Temperature (°C)",
+       subtitle = sprintf("Trend: %.3f°C/decade, p = %.4f", temp_slope * 10, temp_p_value)) +
+  theme_minimal()
+
+# Precipitation trend plot
+precip_plot <- annual_precip %>%
+  filter(Year >= 1980) %>%
+  ggplot(aes(x = Year, y = Annual_Total)) +
+  geom_line(color = "blue", size = 1) +
+  geom_smooth(method = "lm", color = "darkblue", linetype = "dashed", se = FALSE) +
+  labs(title = "Sierra Nevada Annual Precipitation Trend (1980-2023)",
+       y = "Precipitation (mm)",
+       subtitle = sprintf("Trend: %.3f mm/year, p = %.4f", precip_slope, precip_p_value)) +
+  theme_minimal()
+
+# Anomaly plot
+anomaly_plot <- annual_temp %>%
+  filter(Year >= 1980) %>%
+  ggplot(aes(x = Year, y = Anomaly)) +
+  geom_col(aes(fill = Anomaly > 0), show.legend = FALSE) +
+  scale_fill_manual(values = c("blue", "red")) +
+  labs(title = "Temperature Anomalies from 1981-2020 Baseline",
+       y = "Temperature Anomaly (°C)") +
+  theme_minimal()
+
+# 9. Display Plots
+print(temp_plot)
+print(precip_plot) 
+print(anomaly_plot)
+```
+
+```{r}
+# ***WINTER (JFM) Trend Analysis***
+# Winter months defined as January, February, and March (JFM)
+# Using the 'monthly_data' dataframe created for snow fraction analysis
+
+monthly_temp_long <- Air_temp %>%
+  pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Temp_C") %>%
+  mutate(Month_Num = match(Month, month.abb))
+
+monthly_precip_long <- Precip_rate %>%
+  pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Precip_mm") %>%
+  mutate(Month_Num = match(Month, month.abb))
+
+monthly_climate <- monthly_temp_long %>%
+  full_join(monthly_precip_long, by = c("Year", "Month", "Month_Num"))
+
+# Filter for Winter (JFM: Months 1, 2, 3) and aggregate by Year
+winter_jfm_data <- monthly_climate %>%
+  filter(Month_Num %in% c(1, 2, 3)) %>%
+  group_by(Year) %>%
+  summarise(
+    JFM_Avg_Temp = mean(Temp_C, na.rm = TRUE),
+    JFM_Total_Precip = sum(Precip_mm, na.rm = TRUE)
+  ) %>%
+  filter(Year >= 1980 & Year <= 2023)  # Match your trend period
+
+# JFM Temperature Trend
+jfm_temp_trend <- lm(JFM_Avg_Temp ~ Year, data = winter_jfm_data)
+jfm_temp_summary <- summary(jfm_temp_trend)
+jfm_temp_slope <- coef(jfm_temp_trend)[2]  # °C per year
+jfm_temp_p <- jfm_temp_summary$coefficients[2, 4]
+
+# JFM Precipitation Trend
+jfm_precip_trend <- lm(JFM_Total_Precip ~ Year, data = winter_jfm_data)
+jfm_precip_summary <- summary(jfm_precip_trend)
+jfm_precip_slope <- coef(jfm_precip_trend)[2]  # mm per year
+jfm_precip_p <- jfm_precip_summary$coefficients[2, 4]
+
+# Period Comparison for JFM (1980-2000 vs 2001-2023)
+jfm_temp_early <- winter_jfm_data %>% filter(Year >= 1980 & Year <= 2000) %>% pull(JFM_Avg_Temp)
+jfm_temp_late <- winter_jfm_data %>% filter(Year >= 2001 & Year <= 2023) %>% pull(JFM_Avg_Temp)
+jfm_temp_ttest <- t.test(jfm_temp_early, jfm_temp_late)
+
+jfm_precip_early <- winter_jfm_data %>% filter(Year >= 1980 & Year <= 2000) %>% pull(JFM_Total_Precip)
+jfm_precip_late <- winter_jfm_data %>% filter(Year >= 2001 & Year <= 2023) %>% pull(JFM_Total_Precip)
+jfm_precip_ttest <- t.test(jfm_precip_early, jfm_precip_late)
+
+# Print JFM Results
+cat("\nWinter Climate Trends (1980-2023)\n\n")
+cat("JFM Temperature Trend:\n")
+cat(sprintf("  Rate: %.3f °C per year (%.3f °C/decade)\n", jfm_temp_slope, jfm_temp_slope * 10))
+cat(sprintf("  P-value: %.4f\n", jfm_temp_p))
+cat(sprintf("  Significant: %s\n\n", ifelse(jfm_temp_p < 0.05, "YES", "No")))
+
+cat("JFM Precipitation Trend:\n")
+cat(sprintf("  Rate: %.3f mm per year\n", jfm_precip_slope))
+cat(sprintf("  P-value: %.4f\n", jfm_precip_p))
+cat(sprintf("  Significant: %s\n\n", ifelse(jfm_precip_p < 0.05, "YES", "No")))
+
+cat("JFM Period Comparison (1980-2000 vs 2001-2023):\n")
+cat(sprintf("  Temperature: Early=%.2f°C, Late=%.2f°C, Difference=%.2f°C (p=%.4f)\n",
+            mean(jfm_temp_early), mean(jfm_temp_late),
+            mean(jfm_temp_late) - mean(jfm_temp_early),
+            jfm_temp_ttest$p.value))
+cat(sprintf("  Precipitation: Early=%.2f mm, Late=%.2f mm, Difference=%.2f mm (p=%.4f)\n",
+            mean(jfm_precip_early), mean(jfm_precip_late),
+            mean(jfm_precip_late) - mean(jfm_precip_early),
+            jfm_precip_ttest$p.value))
+```
+
