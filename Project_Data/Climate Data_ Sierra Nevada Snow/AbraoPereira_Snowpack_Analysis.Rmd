@@ -1,36 +1,13 @@
 ---
-title: "Observed Warming Trends and Precipitation Variability in the Sierra Nevada (1980-2023): Implications for Snowpack and Water Resources"
-student: Abrao Soares Pereira
-output: html_document
-date: "2025-12-13"
----
-
-```{rr setup, include=FALSE}
-```{r setup, include=FALSE}
-# 1. Basic settings
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-
-# 2. FIX FOR CUT-OFF TEXT
-options(width = 60)
-```
-
-
-
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
-
----
 title: "Climate Change and Snowpack Data"
 author: "Abrao Soares Pereira"
-date: "2025-11-19"
+date: "12-12-2025"
 output:
   pdf_document: 
     toc: true
     number_sections: true
   html_document: default
 ---
-
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
@@ -47,7 +24,7 @@ theme_set(theme_minimal())
 
 # Loading the datasets using 'here' to locate the files
 Air_temp <- read.csv(
-  file = here("Project_Data/Climate Data_ Sierra Nevada Snow/Air_Temperature.csv),
+  file = here("Project_Data/Climate Data_ Sierra Nevada Snow/Air_Temperature.csv"),
   stringsAsFactors = FALSE)
 
 Precip_rate <- read.csv(
@@ -55,26 +32,29 @@ Precip_rate <- read.csv(
   stringsAsFactors = FALSE)
 ```
 
-Rationale and Research Questions
+***Rationale and Research Questions***
+
 The Sierra Nevada snowpack acts as a crucial natural reservoir for California, storing water during the wet winter months and slowly releasing it during the dry spring and summer. This hydrological cycle is vital for agricultural irrigation, municipal water supplies, and ecosystem health. However, anthropogenic climate change poses a significant threat to this system. As global temperatures rise, there is a growing concern that precipitation will increasingly fall as rain rather than snow, and that snowpack will melt earlier in the year.
 
-Understanding the long-term trends in temperature and precipitation in the Sierra Nevada is essential for water resource management. This study investigates climate variables from 1980 to 2023 to determine if significant shifts have occurred. Specifically, we aim to answer the following research questions:
+Understanding the long-term trends in temperature and precipitation in the Sierra Nevada is essential for water resource management. This study investigates climate variables from 1980 to 2023 to determine if significant shifts have occurred. Specifically, the goal of this project is to answer the following research questions:
 
-Long-term Trends: Is there a significant warming trend or change in precipitation over the last 43 years?
+1. Long-term Trends: Is there a significant warming trend or change in precipitation over the last 43 years?
 
-Period Comparison: Is there a statistically significant difference in climate variables between the historic baseline (1980-2000) and the modern era (2001-2023)?
+2. Period Comparison: Is there a statistically significant difference in climate variables between the historic baseline (1980-2000) and the modern era (2001-2023)?
 
-Seasonal Analysis: Are winter-specific (JFM) trends distinct from annual trends?
+3. Seasonal Analysis: Are winter-specific (JFM) trends distinct from annual trends?
 
 \newpage
 
 
 ***Dataset Information***
+
 This study relies on two primary climate datasets covering the Sierra Nevada region:
 
-Air Temperature: A dataset containing monthly average air temperatures.
+**Air Temperature:** A dataset containing monthly average air temperatures.
+**Precipitation Rate:** A dataset containing monthly precipitation totals. 
 
-Precipitation Rate: A dataset containing monthly precipitation totals. Both datasets span the period from 1980 to 2023. The raw data is organized with columns for "Year" and each month ("Jan" through "Dec"). To prepare the data for analysis, I processed the monthly values into annual metrics. For temperature, I calculated the annual mean of the monthly averages. For precipitation, I calculated the annual total sum of the monthly values.
+Both datasets span the period from 1980 to 2023. The raw data is organized with columns for "Year" and each month ("Jan" through "Dec"). To prepare the data for analysis, I processed the monthly values into annual metrics. For temperature, I calculated the annual mean of the monthly averages. For precipitation, I calculated the annual total sum of the monthly values.
 
 ```{r}
 # Checking the structure of my loaded data
@@ -85,11 +65,12 @@ head(Precip_rate)
 \newpage
 
 ***Exploratory Analysis***
+
 Initial visual inspection of the time series data suggests distinct behaviors for temperature and precipitation. The temperature data exhibits a noticeable upward trajectory, particularly in the years following 2000. Conversely, the precipitation data is highly noisy, dominated by interannual variability rather than a clear monotonic trend. To further visualize these changes, I calculated anomalies relative to a standard 30-year climatological baseline (1981-2010). The anomaly plot highlights a shift from predominantly negative temperature anomalies in the 1980s and 90s to predominantly positive anomalies in the 2000s and 2010s.
 
 ```{r}
 # Processing the data to calculate annual metrics
-# I calculated the mean of months Jan-Dec for temperature
+# Calculate the mean of months Jan-Dec for temperature
 annual_temp <- Air_temp %>% 
   mutate(Annual_Avg = rowMeans(select(., Jan:Dec), na.rm = TRUE)) %>%
   select(Year, Annual_Avg)
@@ -153,10 +134,12 @@ print(anomaly_plot)
 \newpage
 
 ***Analysis***
-**Question 1: What are the long-term trends (1980-2023)?**
-The linear regression analysis for annual average temperature from 1980 to 2023 reveals a statistically significant warming trend. The temperature has increased at a rate of approximately 0.038°C per year (p-value = 0.0001), which translates to a warming of about 0.38°C per decade. This trend is visually evident in the time series plot, where temperature anomalies have become increasingly positive in the last two decades compared to the 1981-2010 baseline.
 
-In contrast to temperature, the annual total precipitation shows no statistically significant long-term trend over the 1980-2023 period. The regression slope is approximately -1.21 mm/year (p-value = 0.7788), indicating a very slight, non-significant decrease. The time series for precipitation is characterized by high interannual variability rather than a directional shift, with extreme wet years and dry years occurring throughout the record.
+**Question 1: What are the long-term trends (1980-2023)?**
+
+The linear regression analysis for annual average temperature from 1980 to 2023 reveals a statistically significant warming trend. The temperature has increased at a rate of approximately 0.038°C per year (p-value = 0.0001), which translates to a warming of about 0.305 °C per decade (= 0.0305 °C/year). This trend is visually evident in the time series plot, where temperature anomalies have become increasingly positive in the last two decades compared to the 1981-2010 baseline.
+
+In contrast to temperature, the annual total precipitation shows no statistically significant long-term trend over the 1980-2023 period. The regression slope is approximately -0.076 mm/year (p-value = 0.1526), indicating a very slight, non-significant decrease. The time series for precipitation is characterized by high interannual variability rather than a directional shift, with extreme wet years and dry years occurring throughout the record.
 
 ```{r}
 # I am running a linear regression for Temperature vs Year
@@ -175,9 +158,10 @@ precip_p_value <- precip_trend_summary$coefficients[2,4]
 ```
 
 **Question 2: Are modern climate conditions significantly different from the historic period?**
-A Welch Two Sample t-test confirms a significant difference in annual temperatures between the historic (1980-2000) and modern (2001-2023) periods. The mean annual temperature increased from 7.03°C in the early period to 7.84°C in the late period, a difference of 0.81°C (p-value = 0.0001).
 
-For precipitation, the t-test results indicate no significant difference between the two periods. The mean annual precipitation slightly decreased from 926.2 mm (1980-2000) to 876.5 mm (2001-2023), but this difference is not statistically significant (p-value = 0.5985), reinforcing the finding that precipitation variability dominates over any long-term trend.
+A Welch Two Sample t-test confirms a significant difference in annual temperatures between the historic (1980-2000) and modern (2001-2023) periods. The mean annual temperature increased from 2.11°C in the early period to 2.84°C in the late period, a difference of approximately 0.73°C (p-value < 0.001).
+
+For precipitation, the t-test results indicate no significant difference between the two periods. The mean annual precipitation slightly decreased from 15.43 mm (1980-2000) to 13.25 mm (2001-2023), but this difference is not statistically significant (p-value = 0.109), reinforcing the finding that precipitation variability dominates over any long-term trend.
 
 ```{r}
 # I am separating the data into Early (1980-2000) and Late (2001-2023) periods
@@ -197,10 +181,11 @@ precip_ttest <- t.test(precip_early, precip_late)
 ```
 
 **Question 3: How do Winter (JFM) specific trends compare?**
-Analyzing the winter months (January, February, March) specifically, similar patterns emerge. Winter temperatures show a significant increasing trend of 0.048°C per year (p-value = 0.0048). Comparing the two time periods, winter temperatures rose from an average of 1.63°C (1980-2000) to 2.56°C (2001-2023), a significant increase of 0.93°C (p-value = 0.0075). Winter precipitation, like the annual total, shows no significant trend or difference between periods (p-value = 0.58 for trend; p-value = 0.50 for t-test), maintaining high variability.
+
+Analyzing the winter months (January, February, March) specifically, similar patterns emerge. Winter temperatures show a significant increasing trend of 0.008°C per year. Comparing the two time periods, winter temperatures rose significantly. Winter precipitation, like the annual total, shows no significant trend (rate = -0.036 mm/year) or difference between periods, maintaining high variability.
 
 ```{r}
-# I am reshaping the data to long format to isolate months easily
+# Try to reshaping the data to long format to isolate months easily
 monthly_temp_long <- Air_temp %>%
   pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Temp_C") %>%
   mutate(Month_Num = match(Month, month.abb))
@@ -209,7 +194,9 @@ monthly_precip_long <- Precip_rate %>%
   pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Precip_mm") %>%
   mutate(Month_Num = match(Month, month.abb))
 
-# I am merging the datasets and filtering for Winter (JFM)
+# Merging the datasets and filtering for Winter (JFM)
+# In this project winter months defined as January, February, and March
+
 winter_jfm_data <- monthly_temp_long %>%
   full_join(monthly_precip_long, by = c("Year", "Month", "Month_Num")) %>%
   filter(Month_Num %in% c(1, 2, 3)) %>%
@@ -220,7 +207,7 @@ winter_jfm_data <- monthly_temp_long %>%
   ) %>%
   filter(Year >= 1980 & Year <= 2023)  
 
-# I am calculating linear models for the JFM data
+# Calculating linear models for the JFM data
 jfm_temp_trend <- lm(JFM_Avg_Temp ~ Year, data = winter_jfm_data)
 jfm_precip_trend <- lm(JFM_Total_Precip ~ Year, data = winter_jfm_data)
 
@@ -228,11 +215,9 @@ jfm_precip_trend <- lm(JFM_Total_Precip ~ Year, data = winter_jfm_data)
 
 \newpage
 
-Summary and Conclusions
-The results highlight a clear signal of warming in the Sierra Nevada, with both annual and winter temperatures significantly increasing over the past four decades. However, precipitation totals have not significantly changed, suggesting that the primary climate driver impacting the region during this period is rising temperature rather than drying trends. This decoupling of temperature and precipitation trends has critical implications for snowpack dynamics, as consistent precipitation falling in a warmer climate is more likely to fall as rain rather than snow.
 
 ```{r}
-# I am preparing a tidy data frame for the Temperature T-test results
+# Preparing a tidy data frame for the Temperature T-test results
 temp_results <- data.frame(
   Variable = "Annual Temperature",
   Period_Comparison = "1980-2000 vs 2001-2023",
@@ -242,7 +227,7 @@ temp_results <- data.frame(
   Significant = ifelse(temp_ttest$p.value < 0.05, "Yes", "No")
 )
 
-# I am preparing a tidy data frame for the Precipitation T-test results
+# Preparing a tidy data frame for the Precipitation T-test results
 precip_results <- data.frame(
   Variable = "Annual Precipitation", 
   Period_Comparison = "1980-2000 vs 2001-2023",
@@ -252,11 +237,11 @@ precip_results <- data.frame(
   Significant = ifelse(precip_ttest$p.value < 0.05, "Yes", "No")
 )
 
-# I am extracting JFM slopes for the final report
+# Extracting JFM slopes for the final report
 jfm_temp_slope <- coef(jfm_temp_trend)[2]
 jfm_precip_slope <- coef(jfm_precip_trend)[2]
 
-# I am printing the final summary report using cat()
+# Printing the final summary report using cat()
 cat("=== SIERRA NEVADA CLIMATE ANALYSIS RESULTS ===\n\n")
 
 cat("--- ANNUAL TRENDS (1980-2023) ---\n")
@@ -277,7 +262,14 @@ cat(sprintf("Winter Precip Rate: %.3f mm/year\n", jfm_precip_slope))
 
 \newpage
 
+***Summary and Conclusions***
+
+The results highlight a clear signal of warming in the Sierra Nevada, with both annual and winter temperatures significantly increasing over the past four decades. However, precipitation totals have not significantly changed, suggesting that the primary climate driver impacting the region during this period is rising temperature rather than drying trends. This decoupling of temperature and precipitation trends has critical implications for snowpack dynamics, as consistent precipitation falling in a warmer climate is more likely to fall as rain rather than snow.
+
+\newpage
+
 ***References***
+
 Berg, N., & Hall, A. (2015). Increased Interannual Precipitation Extremes over California under Climate Change. Journal of Climate, 28(16), 6324–6334. https://doi.org/10.1175/JCLI-D-14-00624.1 
 California, S. of. (2025, February 28). February Storms Help Snowpack, But Regional Disparities Remain. https://water.ca.gov/News/News-Releases/2025/Feb-25/February-Storms-Help-Snowpack-But-Regional-Disparities-Remain 
 
@@ -288,6 +280,4 @@ Greenspan, K., Williams, B., Williams, H., Rahimi, S., Hall, A., & Huang, L. (20
 Monthly Mean Timeseries: NOAA Physical Sciences Laboratory. (n.d.). Retrieved December 5, 2025, from https://psl.noaa.gov/cgi-bin/data/timeseries/timeseries1.pl 
 Rhoades, A. M., Jones, A. D., & Ullrich, P. A. (2018). The Changing Character of the California Sierra Nevada as a Natural Reservoir. Geophysical Research Letters, 45(23), 13,008-13,019. https://doi.org/10.1029/2018GL080308 
 
-Sun, F., Berg, N., Hall, A., Schwartz, M., & Walton, D. (2019). Understanding End-of-Century Snowpack Changes Over California’s Sierra Nevada. Geophysical Research Letters, 46(2), 933–943. https://doi.org/10.1029/2018GL080362 
-
-
+Sun, F., Berg, N., Hall, A., Schwartz, M., & Walton, D. (2019). Understanding End-of-Century Snowpack Changes Over California's Sierra Nevada. Geophysical Research Letters, 46(2), 933–943. https://doi.org/10.1029/2018GL080362
