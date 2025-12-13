@@ -3,7 +3,6 @@ title: "Climate Change and Snowpack Data"
 student: Abrao Soares Pereira
 output:
   pdf_document: default
-  html_document: default
 date: "2025-11-19"
 ---
 
